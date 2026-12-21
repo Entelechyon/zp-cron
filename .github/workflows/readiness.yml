@@ -1,0 +1,33 @@
+name: Live-call readiness
+# Every 15 minutes, asks zanepriddle.com to check calls starting in the next
+# 20 to 50 minutes, save finished call videos, delete expired recordings and
+# look after client deploy tokens. All the work happens on the site; this repo
+# only holds the timer. Runs only while the repo variable LIVE_READINESS is "on".
+# This repo is public, so the log shows counts only, never the site's details.
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ping:
+    if: vars.LIVE_READINESS == 'on'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Run the readiness check
+        env:
+          SECRET: ${{ secrets.LIVE_CRON_SECRET }}
+          ORIGIN: https://www.zanepriddle.com
+        run: |
+          [ -n "$SECRET" ] || { echo "::error title=No secret::LIVE_READINESS is on but LIVE_CRON_SECRET isn't set."; exit 1; }
+          out="$RUNNER_TEMP/out.json"
+          code="$(curl -sS -o "$out" -w '%{http_code}' -X POST "$ORIGIN/api/live/readiness" -H "Authorization: Bearer $SECRET")" || { echo "::error title=Site unreachable::The site didn't answer."; exit 1; }
+          summary="$(jq -c '{checked, saved, purged, tokensRenewed, tokensRevoked, problems: ((.problems // []) | length)}' "$out" 2>/dev/null || echo '{}')"
+          echo "HTTP $code $summary"
+          if [ "$code" != 200 ]; then
+            n="$(jq -r '(.problems // []) | length' "$out" 2>/dev/null || echo '?')"
+            echo "::error title=Readiness job didn't finish (HTTP $code)::$n problem(s). Details are on the admin pipeline page and in the phone alert."
+            exit 1
+          fi
