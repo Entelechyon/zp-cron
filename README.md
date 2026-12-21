@@ -11,3 +11,5 @@ Settings (Settings, Secrets and variables, Actions):
 GitHub pauses scheduled jobs in a public repo after 60 days with no commits
 and emails a warning first. Press "Enable workflow" in the Actions tab, or make
 any commit, to keep it going.
+
+In Actions, look for a **schedule** event to confirm the timer fired automatically.
