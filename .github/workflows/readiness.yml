@@ -1,12 +1,15 @@
 name: Live-call readiness
-# Every 15 minutes, asks zanepriddle.com to check calls starting in the next
-# 20 to 50 minutes, save finished call videos, delete expired recordings and
-# look after client deploy tokens. All the work happens on the site; this repo
-# only holds the timer. Runs only while the repo variable LIVE_READINESS is "on".
+# The backup timer. The site's own Vercel schedule does this job every 15
+# minutes; this asks for it too, about hourly, and fails when the main timer has
+# stopped. Hourly on purpose: GitHub skips many scheduled runs however often
+# they're asked for, and each run wakes the site's database.
+# The job: check calls starting in the next hour, save finished call videos,
+# delete expired recordings and look after client deploy tokens. All the work
+# happens on the site; this repo only holds the timer. Runs only while the repo variable LIVE_READINESS is "on".
 # This repo is public, so the log shows counts only, never the site's details.
 on:
   schedule:
-    - cron: "7,22,37,52 * * * *"
+    - cron: "37 * * * *"
   workflow_dispatch:
 permissions:
   contents: read
